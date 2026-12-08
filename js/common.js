@@ -276,6 +276,10 @@ function fillLegal() {
       el.textContent = LEGAL.vat ? "N° de TVA intracommunautaire : " + LEGAL.vat : "TVA non applicable, art. 293 B du CGI.";
       return;
     }
+    if (k === "pricenote") {
+      el.textContent = LEGAL.vat ? "Prix TTC." : "Prix nets, TVA non applicable (art. 293 B du CGI).";
+      return;
+    }
     const v = LEGAL[k];
     if (!v) { el.innerHTML = `<mark class="todo">${esc(LEGAL_LABELS[k] || k)} à compléter</mark>`; return; }
     if (k === "email") el.innerHTML = `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
