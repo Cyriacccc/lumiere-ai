@@ -349,3 +349,5 @@ h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.9rem, 4vw, 
 .lib-body small { color: var(--muted); font-size: .78rem; }
 .lib-body .btn { padding: .4rem .8rem; font-size: .82rem; margin-top: auto; align-self: flex-start; }
 .badges-inline { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.link-btn { color: var(--muted); font-size: .88rem; text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:hover { color: var(--gold-2); }

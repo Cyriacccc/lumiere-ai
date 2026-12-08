@@ -3,8 +3,12 @@
 // Connecté : bibliothèque (kits, apps, blocs), sites commandés, abonnement.
 
 const root = $("#account");
-const next = new URLSearchParams(location.search).get("next"); // ex : "panier"
-let mode = "login"; // "login" ou "signup"
+const params = new URLSearchParams(location.search);
+const next = params.get("next"); // ex : "panier"
+let mode = "login"; // "login" | "signup" | "forgot" (demande de lien) | "reset" (nouveau mot de passe)
+// Arrivée depuis le lien « mot de passe oublié » reçu par e-mail
+if (params.get("reset")) mode = "reset";
+let notice = ""; // message à garder affiché (ex : lien expiré)
 
 const STATUS = {
   en_attente: ["En attente", "On prépare ton site"],
@@ -12,6 +16,75 @@ const STATUS = {
   en_ligne: ["En ligne ✓", "Ton site est publié"],
 };
 const date = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+// ---------- Mot de passe oublié ----------
+function forgotHTML() {
+  return `
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <span class="eyebrow">Mot de passe oublié</span>
+      <h1>Pas de panique</h1>
+      <p class="muted">Entre ton e-mail : on t'envoie un lien pour choisir un nouveau mot de passe.</p>
+      <form id="forgot-form" class="auth-form">
+        <label>E-mail<input name="email" type="email" required autocomplete="email" /></label>
+        <button class="btn btn-primary btn-block">Recevoir le lien</button>
+        <p class="auth-msg ${notice ? "error" : ""}" id="auth-msg">${notice}</p>
+      </form>
+      <button class="link-btn" data-mode="login">← Retour à la connexion</button>
+    </div>
+  </div>`;
+}
+
+function resetHTML() {
+  return `
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <span class="eyebrow">Nouveau mot de passe</span>
+      <h1>Choisis ton nouveau mot de passe</h1>
+      <form id="reset-form" class="auth-form">
+        <label>Nouveau mot de passe<input name="password" type="password" required minlength="6" autocomplete="new-password" /></label>
+        <label>Confirme-le<input name="confirm" type="password" required minlength="6" autocomplete="new-password" /></label>
+        <button class="btn btn-primary btn-block">Enregistrer</button>
+        <p class="auth-msg" id="auth-msg"></p>
+      </form>
+    </div>
+  </div>`;
+}
+
+async function submitForgot(form) {
+  const msg = $("#auth-msg");
+  const btn = form.querySelector("button");
+  btn.disabled = true;
+  msg.className = "auth-msg";
+  msg.textContent = "Envoi…";
+  const { error } = await sb.auth.resetPasswordForEmail(new FormData(form).get("email"), {
+    redirectTo: location.origin + "/compte.html?reset=1", // doit être dans les Redirect URLs de Supabase
+  });
+  btn.disabled = false;
+  if (error) return showError(msg, error);
+  // Même message que le compte existe ou non (on ne révèle pas qui est client)
+  msg.className = "auth-msg ok";
+  msg.textContent = "Si un compte existe avec cet e-mail, tu vas recevoir un lien. Pense à regarder tes spams.";
+}
+
+async function submitReset(form) {
+  const f = Object.fromEntries(new FormData(form).entries());
+  const msg = $("#auth-msg");
+  if (f.password !== f.confirm) {
+    msg.className = "auth-msg error";
+    msg.textContent = "Les deux mots de passe ne sont pas identiques.";
+    return;
+  }
+  const btn = form.querySelector("button");
+  btn.disabled = true;
+  const { error } = await sb.auth.updateUser({ password: f.password });
+  btn.disabled = false;
+  if (error) return showError(msg, error);
+  mode = "login";
+  history.replaceState(null, "", "compte.html");
+  toast("Mot de passe modifié ✓");
+  render();
+}
 
 // ---------- Déconnecté ----------
 function authHTML() {
@@ -40,6 +113,7 @@ function authHTML() {
         <button class="btn btn-primary btn-block">${signup ? "Créer mon compte" : "Se connecter"}</button>
         <p class="auth-msg" id="auth-msg"></p>
       </form>
+      ${!signup ? `<button class="link-btn" data-mode="forgot">Mot de passe oublié ?</button>` : ""}
     </div>
   </div>`;
 }
@@ -81,6 +155,9 @@ function showError(el, error) {
     "Invalid login credentials": "E-mail ou mot de passe incorrect.",
     "Email not confirmed": "Confirme d'abord ton e-mail avec le lien reçu.",
     "User already registered": "Un compte existe déjà avec cet e-mail : connecte-toi.",
+    "New password should be different from the old password.": "Choisis un mot de passe différent de l'ancien.",
+    "Auth session missing!": "Le lien a expiré. Redemande un lien « mot de passe oublié ».",
+    "email rate limit exceeded": "Trop de demandes d'e-mail : réessaie dans une heure.",
   };
   el.className = "auth-msg error";
   el.textContent = fr[error.message] || error.message;
@@ -198,8 +275,16 @@ async function render() {
       </div></div>`;
     return;
   }
+  // Lien « mot de passe oublié » : Supabase a connecté le client grâce au lien → nouveau mot de passe
+  if (mode === "reset") {
+    if (user) { root.innerHTML = resetHTML(); return; }
+    mode = "forgot"; // lien expiré ou déjà utilisé
+    notice = "Ce lien a expiré ou a déjà servi. Redemande-en un.";
+    root.innerHTML = forgotHTML();
+    return;
+  }
   if (!user) {
-    root.innerHTML = authHTML();
+    root.innerHTML = mode === "forgot" ? forgotHTML() : authHTML();
     return;
   }
   if (next === "panier") { location.href = "index.html?panier=1"; return; }
@@ -209,13 +294,15 @@ async function render() {
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("button");
   if (!el) return;
-  if (el.dataset.mode) { mode = el.dataset.mode; root.innerHTML = authHTML(); }
+  if (el.dataset.mode) { mode = el.dataset.mode; notice = ""; root.innerHTML = mode === "forgot" ? forgotHTML() : authHTML(); }
   if (el.id === "logout") { await sb.auth.signOut(); toast("À bientôt !"); }
   if (el.dataset.download) download(el);
 });
 
 document.addEventListener("submit", (e) => {
   if (e.target.id === "auth-form") { e.preventDefault(); submitAuth(e.target); }
+  if (e.target.id === "forgot-form") { e.preventDefault(); submitForgot(e.target); }
+  if (e.target.id === "reset-form") { e.preventDefault(); submitReset(e.target); }
 });
 
 document.addEventListener("auth:change", render);

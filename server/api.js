@@ -16,6 +16,7 @@ import path from "node:path";
 import vm from "node:vm";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { createMailer } from "./email.js";
 
 // Offres « accès » (doivent correspondre à PRICING.pro dans data.js)
 const PLANS = {
@@ -160,6 +161,32 @@ export function createApi({ root, env: rawEnv }) {
   const admin = env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
     ? createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
     : null;
+  const mailer = createMailer(env); // e-mails (actifs seulement si RESEND_API_KEY est dans .env)
+
+  // Envoie la confirmation au client + la notification à toi, une seule fois par paiement
+  async function notifyOrder(s) {
+    if (!mailer.enabled) return "e-mails désactivés";
+
+    // Anti-doublon : Stripe peut renvoyer le même événement
+    const { error: dup } = await admin.from("email_log").insert({ key: "order:" + s.id });
+    if (dup?.code === "23505") return "e-mails déjà envoyés";
+    if (dup) console.error("[email] email_log :", dup.message, "(as-tu exécuté supabase/004_emails.sql ?)");
+
+    const { data: lines } = await stripe.checkout.sessions.listLineItems(s.id, { limit: 100 });
+    const items = lines.map((l) => ({ description: l.description, amount: l.amount_total, recurring: l.price?.recurring?.interval }));
+    const sites = [];
+    for (let n = 1; s.metadata?.[`site${n}`]; n++) {
+      sites.push({ ...JSON.parse(s.metadata[`site${n}`]), ...JSON.parse(s.metadata[`site${n}_details`] || "{}") });
+    }
+    const email = s.customer_details?.email || s.customer_email;
+    const { data: profile } = await admin.from("profiles").select("full_name").eq("id", s.client_reference_id).maybeSingle();
+
+    const [a, b] = await Promise.all([
+      mailer.orderConfirmation({ to: email, name: profile?.full_name, items, total: s.amount_total, hasSite: sites.length > 0 }),
+      mailer.adminNotification({ customer: `${profile?.full_name || ""} <${email}>`, items, total: s.amount_total, sites }),
+    ]);
+    return `e-mails : client ${a ? "✓" : "✗"} · toi ${b ? "✓" : "✗"}`;
+  }
 
   // Qui fait la requête ? On vérifie le jeton de connexion envoyé par le navigateur
   async function getUser(req) {
@@ -264,7 +291,7 @@ export function createApi({ root, env: rawEnv }) {
       case "checkout.session.async_payment_succeeded":
         if (o.payment_status === "paid" || o.payment_status === "no_payment_required") {
           await fulfill(o);
-          result = "achats enregistrés";
+          result = "achats enregistrés · " + (await notifyOrder(o).catch((e) => "e-mails : erreur " + e.message));
         }
         break;
       case "customer.subscription.created":
