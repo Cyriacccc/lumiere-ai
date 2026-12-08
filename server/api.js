@@ -135,7 +135,12 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
-export function createApi({ root, env }) {
+export function createApi({ root, env: rawEnv }) {
+  // Nettoie l'adresse Supabase : on garde seulement https://xxxx.supabase.co
+  // (une adresse copiée avec /rest/v1/ à la fin provoque « Invalid path specified in request URL »)
+  const env = { ...rawEnv };
+  if (env.SUPABASE_URL) env.SUPABASE_URL = env.SUPABASE_URL.trim().replace(/\/(rest|auth)\/v1\/?$/, "").replace(/\/+$/, "");
+
   const stripe = env.STRIPE_SECRET_KEY ? new Stripe(env.STRIPE_SECRET_KEY) : null;
   // Client Supabase « admin » (clé service_role) : peut écrire dans les tables
   const admin = env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY
