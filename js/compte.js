@@ -150,12 +150,36 @@ async function dashboardHTML() {
           <div class="lib-body">
             <b>${esc(p.name)}</b>
             <small>${TYPE_LABEL[p.type].slice(0, -1)} · ${row ? "obtenu le " + date(row.created_at) : "inclus dans ton accès"}</small>
-            <button class="btn btn-ghost" data-download="${p.id}">⬇ Télécharger</button>
+            ${p.file
+              ? `<button class="btn btn-ghost" data-download="${p.id}">⬇ Télécharger</button>`
+              : `<button class="btn btn-ghost" disabled title="Le fichier sera ajouté bientôt">Bientôt disponible</button>`}
           </div>
         </div>`).join("")}
       </div>` : `<p class="muted empty">Ta bibliothèque est vide. <a href="index.html#collection">Parcourir les kits →</a></p>`}
     </section>
   </div>`;
+}
+
+// ---------- Téléchargement ----------
+// Le serveur vérifie l'achat puis renvoie un lien temporaire (10 min) vers le zip privé
+async function download(btn) {
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Préparation…";
+  try {
+    const res = await fetch("/api/download?id=" + encodeURIComponent(btn.dataset.download), {
+      headers: { Authorization: "Bearer " + (await authToken()) },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Téléchargement impossible");
+    location.href = data.url; // lance le téléchargement du zip
+    toast(`Téléchargement lancé · encore ${data.left} aujourd'hui`);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 }
 
 // ---------- Affichage ----------
@@ -182,7 +206,7 @@ document.addEventListener("click", async (e) => {
   if (!el) return;
   if (el.dataset.mode) { mode = el.dataset.mode; root.innerHTML = authHTML(); }
   if (el.id === "logout") { await sb.auth.signOut(); toast("À bientôt !"); }
-  if (el.dataset.download) toast("Les fichiers des kits seront disponibles ici dès qu'ils seront en ligne");
+  if (el.dataset.download) download(el);
 });
 
 document.addEventListener("submit", (e) => {

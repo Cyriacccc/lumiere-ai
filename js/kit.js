@@ -98,6 +98,7 @@ function render() {
       <div class="card-meta"><span>${esc(p.cat)}</span><span>${productCode(p)} · ♥ ${p.loved}</span></div>
       <h1>${esc(p.name)}</h1>
       <p class="product-desc">${esc(p.desc)}</p>
+      ${p.demo ? `<a class="btn btn-ghost" href="${esc(p.demo)}" target="_blank" rel="noopener">Voir la démo en direct ↗</a>` : ""}
 
       ${p.artisan && p.type !== "bloc" ? `
       <div class="who">

@@ -4,10 +4,14 @@
 // price : prix pour les pros (0 = gratuit avec un compte)
 // artisan : true si l'artisan peut commander ce modèle en site clé en main
 // theme : style de l'aperçu artisan ("dark" | "light" | "bold")
+// file : (optionnel) chemin du zip dans Supabase, ex. "aube/aube-v1.0.zip"
+//        → ajouté avec : npm run kit:upload -- aube chemin/vers/aube-v1.0.zip
+//        Sans « file », le bouton affiche « Bientôt disponible ».
+// demo : (optionnel) adresse de la démo en ligne du kit, ex. "https://aube-demo.vercel.app"
 
 const PRODUCTS = [
   // --- KITS (sites complets) ---
-  { id: "aube",     type: "kit", img: "assets/kits/aube.jpg", name: "Aube",     cat: "Restaurants",   icon: "🍽️", colors: ["#7a2e1f", "#f2a65a"], price: 49, loved: 98, added: 12, featured: 1, artisan: true, theme: "dark",  desc: "La vapeur monte du plat au fil du scroll, le menu s'ouvre comme une carte." },
+  { id: "aube",     type: "kit", img: "assets/kits/aube.jpg", file: "aube/aube-v1.0.zip", name: "Aube",     cat: "Restaurants",   icon: "🍽️", colors: ["#7a2e1f", "#f2a65a"], price: 49, loved: 98, added: 12, featured: 1, artisan: true, theme: "dark",  desc: "La vapeur monte du plat au fil du scroll, le menu s'ouvre comme une carte." },
   { id: "fournil",  type: "kit", img: "assets/kits/fournil.jpg", name: "Fournil",  cat: "Boulangeries",  icon: "🥖", colors: ["#8a5a2b", "#f6d199"], price: 0,  loved: 91, added: 3,  featured: 2, artisan: true, theme: "light", desc: "Une baguette dorée sort du four, horaires et commande en ligne intégrés." },
   { id: "siphon",   type: "kit", img: "assets/kits/siphon.jpg", name: "Siphon",   cat: "Artisans BTP",  icon: "🔧", colors: ["#123b5e", "#4fb3ff"], price: 49, loved: 87, added: 20, featured: 3, artisan: true, theme: "bold",  desc: "Pour plombiers et chauffagistes : urgence 24/7, zone d'intervention, devis." },
   { id: "copeau",   type: "kit", img: "assets/kits/copeau.jpg", name: "Copeau",   cat: "Artisans BTP",  icon: "🪚", colors: ["#4a3420", "#d9a46b"], price: 49, loved: 79, added: 18, featured: 6, artisan: true, theme: "light", desc: "Menuisiers et ébénistes : le bois se dessine, galerie de réalisations." },

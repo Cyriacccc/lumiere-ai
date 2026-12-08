@@ -5,6 +5,7 @@
 //   GET  /api/config     → infos PUBLIQUES pour le navigateur (adresse Supabase + clé anon)
 //   POST /api/checkout   → crée une page de paiement Stripe (il faut être connecté)
 //   GET  /api/session    → vérifie un paiement et enregistre les achats dans le compte
+//   GET  /api/download   → lien de téléchargement temporaire d'un kit acheté
 //
 // SÉCURITÉ : on ne fait jamais confiance aux prix envoyés par le navigateur.
 // On relit les vrais prix dans js/data.js à chaque commande.
@@ -21,6 +22,8 @@ const PLANS = {
   "plan-À vie":  { name: "Lumière.AI — Accès à vie", amount: 279 },
 };
 const ADDON_MONTHLY = 10; // une app ajoutée au site d'un artisan
+const KITS_BUCKET = "kits";     // espace de stockage privé Supabase (voir supabase/002_telechargements.sql)
+const DOWNLOADS_PER_DAY = 10;   // par client et par produit
 
 // Lit js/data.js (fichier prévu pour le navigateur) et récupère le catalogue
 export function loadCatalog(root) {
@@ -255,6 +258,41 @@ export function createApi({ root, env: rawEnv }) {
           amount: (s.amount_total || 0) / 100,
           subscription: s.mode === "subscription",
         });
+      }
+
+      // --- Télécharger un kit acheté (lien temporaire de 10 minutes) ---
+      if (req.method === "GET" && url.pathname === "/api/download") {
+        const user = await getUser(req);
+        if (!user) return send(res, 401, { error: "Connecte-toi pour télécharger.", login: true });
+
+        const id = url.searchParams.get("id") || "";
+        const p = loadCatalog(root).PRODUCTS.find((x) => x.id === id);
+        if (!p) return send(res, 404, { error: "Produit inconnu" });
+        if (!p.file) return send(res, 404, { error: "Ce kit n'est pas encore disponible au téléchargement." });
+
+        // 1. A-t-il le droit ? (achat du produit, ou accès Annuel valide, ou accès à vie)
+        const { data: rights, error: e1 } = await admin
+          .from("purchases").select("product_id, expires_at")
+          .eq("user_id", user.id).in("product_id", [id, "plan-Annuel", "plan-À vie"]);
+        if (e1) throw new Error(e1.message);
+        const ok = (rights || []).some((r) => !r.expires_at || new Date(r.expires_at) > new Date());
+        if (!ok) return send(res, 403, { error: "Tu n'as pas acheté ce produit." });
+
+        // 2. Limite : 10 téléchargements par jour et par produit
+        const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+        const { count, error: e2 } = await admin
+          .from("downloads").select("id", { count: "exact", head: true })
+          .eq("user_id", user.id).eq("product_id", id).gte("created_at", since);
+        if (e2) throw new Error(e2.message);
+        if (count >= DOWNLOADS_PER_DAY) return send(res, 429, { error: `Limite atteinte : ${DOWNLOADS_PER_DAY} téléchargements par jour pour ce produit. Réessaie demain.` });
+
+        // 3. Lien temporaire vers le zip privé
+        const { data: signed, error: e3 } = await admin.storage
+          .from(KITS_BUCKET).createSignedUrl(p.file, 600, { download: true });
+        if (e3) throw new Error("Fichier introuvable dans le stockage : " + e3.message);
+
+        await admin.from("downloads").insert({ user_id: user.id, product_id: id });
+        return send(res, 200, { url: signed.signedUrl, left: DOWNLOADS_PER_DAY - count - 1 });
       }
 
       return send(res, 404, { error: "Route inconnue" });
