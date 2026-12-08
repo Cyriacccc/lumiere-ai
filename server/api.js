@@ -350,7 +350,9 @@ export function createApi({ root, env: rawEnv }) {
         }
         if (order.items.length === 0) return send(res, 200, { free: true });
 
-        const origin = `http://${req.headers.host}`;
+        // En ligne (Vercel) l'adresse est en https ; en local, en http
+        const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0];
+        const origin = `${proto}://${req.headers["x-forwarded-host"] || req.headers.host}`;
         const session = await stripe.checkout.sessions.create({
           mode: order.recurring ? "subscription" : "payment",
           line_items: order.items,

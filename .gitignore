@@ -5,3 +5,5 @@ dist/
 .env.local
 # Fichiers générés par une extension VS Code (pas le site)
 .github/modernize/
+# Documents personnels : jamais dans le dépôt ni en ligne
+/*.pdf

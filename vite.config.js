@@ -1,6 +1,7 @@
 // Configuration Vite
-// - le site a quatre pages HTML (accueil, page produit, compte, page merci)
-// - pendant `npm run dev`, Vite fait aussi tourner la mini-API (/api/...)
+// - `npm run dev` : site + mini-API (/api/...) en local
+// - `npm run build` : site prêt à mettre en ligne dans dist/ (l'API, elle,
+//   tourne sur Vercel grâce à api/index.js)
 import fs from "node:fs";
 import { parseEnv } from "node:util";
 import { defineConfig } from "vite";
@@ -17,6 +18,21 @@ function readDotEnv() {
   }
 }
 
+// Nos scripts sont des scripts « classiques » (pas des modules) : Vite ne les
+// copie pas tout seul dans dist/. Idem pour les images citées dans data.js.
+const COPY_AS_IS = ["js", "assets"];
+
+// Copie récursive simple (fs.cpSync plante sous Windows avec un chemin accentué)
+function copyDir(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const src = `${from}/${entry.name}`;
+    const dest = `${to}/${entry.name}`;
+    if (entry.isDirectory()) copyDir(src, dest);
+    else fs.copyFileSync(src, dest);
+  }
+}
+
 export default defineConfig({
   plugins: [
     {
@@ -26,8 +42,16 @@ export default defineConfig({
         server.middlewares.use(createApi({ root: process.cwd(), env: readDotEnv() }));
       },
     },
+    {
+      name: "lumiere-copie",
+      apply: "build",
+      writeBundle(options) {
+        for (const dir of COPY_AS_IS) copyDir(dir, `${options.dir}/${dir}`);
+      },
+    },
   ],
   build: {
+    assetsDir: "static", // le CSS compilé va dans dist/static (assets/ = nos images)
     rollupOptions: {
       input: { main: "index.html", kit: "kit.html", compte: "compte.html", merci: "merci.html", admin: "admin.html", cgv: "cgv.html", mentions: "mentions-legales.html", confidentialite: "confidentialite.html" },
     },
