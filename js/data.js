@@ -119,7 +119,7 @@ const LEGAL = {
   owner: "Cyriac Dupouey", // Nom et prénom (ou raison sociale si société)
   status: "Entrepreneur individuel (micro-entreprise)",
   siret: "",       // 14 chiffres — à ajouter dès l'immatriculation
-  address: "33400 Talence", // Adresse postale complète : ajouter le n° et la rue
+  address: "6 rue Bontemp, 33400 Talence", // Adresse postale complète (celle déclarée au RNE)
   email: "cyriacd35@gmail.com", // E-mail de contact public
   phone: "07 83 93 98 93",
   vat: "",         // N° de TVA intracommunautaire. Vide = franchise de TVA (art. 293 B du CGI)
