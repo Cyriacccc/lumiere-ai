@@ -91,7 +91,7 @@ async function dashboardHTML() {
   const [{ data: profile }, { data: purchases }, { data: sites }] = await Promise.all([
     sb.from("profiles").select("full_name, role, created_at").eq("id", user.id).maybeSingle(),
     sb.from("purchases").select("product_id, kind, amount, expires_at, created_at").order("created_at", { ascending: false }),
-    sb.from("site_orders").select("id, kit_id, offer, infos, status, created_at").order("created_at", { ascending: false }),
+    sb.from("site_orders").select("id, kit_id, offer, infos, status, subscription_status, created_at").order("created_at", { ascending: false }),
   ]);
 
   const items = (purchases || []).filter((r) => ["kit", "app", "bloc"].includes(r.kind));
@@ -133,9 +133,14 @@ async function dashboardHTML() {
           const kit = findProduct(s.kit_id);
           const offer = ARTISAN_OFFERS.find((o) => o.id === s.offer);
           const [label, help] = STATUS[s.status] || [s.status, ""];
+          // État de l'abonnement mensuel, tenu à jour par le webhook Stripe
+          const sub = { past_due: ["Paiement en retard", "wait"], canceled: ["Abonnement résilié", ""], unpaid: ["Impayé", ""] }[s.subscription_status];
           return `<div class="row-item">
             <span><b>${esc(s.infos?.nom || "Mon site")}</b><small>Modèle ${esc(kit?.name || s.kit_id)} · formule ${esc(offer?.name || s.offer)} · commandé le ${date(s.created_at)}</small></span>
-            <span class="status ${s.status === "en_ligne" ? "on" : "wait"}" title="${help}">${label}</span>
+            <span class="badges-inline">
+              ${sub ? `<span class="status ${sub[1]}">${sub[0]}</span>` : ""}
+              <span class="status ${s.status === "en_ligne" ? "on" : "wait"}" title="${help}">${label}</span>
+            </span>
           </div>`;
         }).join("")}
       </div>` : `<p class="muted empty">Aucun site commandé. <a href="index.html#artisans">Créer mon site →</a></p>`}

@@ -348,3 +348,4 @@ h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.9rem, 4vw, 
 .lib-body { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
 .lib-body small { color: var(--muted); font-size: .78rem; }
 .lib-body .btn { padding: .4rem .8rem; font-size: .82rem; margin-top: auto; align-self: flex-start; }
+.badges-inline { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }

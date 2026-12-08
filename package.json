@@ -8,7 +8,8 @@
     "dev": "vite --open",
     "build": "vite build",
     "preview": "vite preview",
-    "kit:upload": "node scripts/upload-kit.mjs"
+    "kit:upload": "node scripts/upload-kit.mjs",
+    "stripe:listen": "node scripts/stripe-listen.mjs"
   },
   "devDependencies": {
     "vite": "^8.4.1"

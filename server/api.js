@@ -6,6 +6,7 @@
 //   POST /api/checkout   → crée une page de paiement Stripe (il faut être connecté)
 //   GET  /api/session    → vérifie un paiement et enregistre les achats dans le compte
 //   GET  /api/download   → lien de téléchargement temporaire d'un kit acheté
+//   POST /api/stripe-webhook → messages de Stripe (paiements, abonnements, remboursements)
 //
 // SÉCURITÉ : on ne fait jamais confiance aux prix envoyés par le navigateur.
 // On relit les vrais prix dans js/data.js à chaque commande.
@@ -132,6 +133,16 @@ function readJSON(req) {
   });
 }
 
+// Lit le corps brut d'une requête (nécessaire pour vérifier la signature Stripe)
+function readRaw(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
 function send(res, status, data) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -189,6 +200,86 @@ export function createApi({ root, env: rawEnv }) {
     return true;
   }
 
+  // ---------- Webhook : abonnements ----------
+  // Retrouve le client d'un abonnement (user_id dans les métadonnées,
+  // sinon via la session de paiement qui l'a créé)
+  async function userForSubscription(sub) {
+    if (sub.metadata?.user_id) return sub.metadata.user_id;
+    const { data } = await stripe.checkout.sessions.list({ subscription: sub.id, limit: 1 });
+    return data[0]?.client_reference_id || null;
+  }
+
+  // Met à jour les droits selon l'état de l'abonnement (renouvelé, en retard, résilié)
+  async function syncSubscription(sub) {
+    const userId = await userForSubscription(sub);
+    if (!userId) return "client introuvable";
+
+    const active = ["active", "trialing", "past_due"].includes(sub.status);
+    const periodEnd = sub.current_period_end || sub.items?.data?.[0]?.current_period_end; // selon la version de l'API
+    const endedAt = sub.ended_at || sub.canceled_at || Math.floor(Date.now() / 1000);
+    const expires = new Date((active ? periodEnd || endedAt : endedAt) * 1000).toISOString();
+
+    // Accès Annuel et options d'apps : la date de fin suit la période payée
+    const catalog = loadCatalog(root);
+    const ids = (sub.metadata?.items || "").split(",").filter((id) => id === "plan-Annuel" || id.startsWith("addon-"));
+    const rows = ids.map((id) => ({ ...purchaseRow(userId, id, catalog, null, new Date()), expires_at: expires }));
+    if (rows.length) {
+      const { error } = await admin.from("purchases").upsert(rows.map(({ stripe_session_id, ...r }) => r), { onConflict: "user_id,product_id" });
+      if (error) throw new Error(error.message);
+    }
+
+    // Sites artisans : on garde l'état de l'abonnement (affiché dans « Mon compte »)
+    const { error } = await admin.from("site_orders").update({ subscription_status: sub.status }).eq("stripe_subscription_id", sub.id);
+    if (error) throw new Error(error.message);
+    return `abonnement ${sub.status}`;
+  }
+
+  // ---------- Webhook : remboursement ----------
+  // Paiement unique remboursé en totalité → on retire les produits de ce paiement
+  async function handleRefund(charge) {
+    if (!charge.refunded || !charge.payment_intent) return "remboursement partiel ignoré";
+    const pi = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent.id;
+    const { data } = await stripe.checkout.sessions.list({ payment_intent: pi, limit: 1 });
+    const session = data[0];
+    if (!session) return "session introuvable";
+    const { error } = await admin.from("purchases").delete().eq("stripe_session_id", session.id);
+    if (error) throw new Error(error.message);
+    return "produits retirés";
+  }
+
+  async function handleWebhook(req, res) {
+    if (!env.STRIPE_WEBHOOK_SECRET) return send(res, 500, { error: "STRIPE_WEBHOOK_SECRET manquant dans le .env" });
+    let event;
+    try {
+      // Vérifie que le message vient vraiment de Stripe (sinon n'importe qui pourrait s'offrir un kit)
+      event = stripe.webhooks.constructEvent(await readRaw(req), req.headers["stripe-signature"], env.STRIPE_WEBHOOK_SECRET);
+    } catch (err) {
+      return send(res, 400, { error: "Signature invalide : " + err.message });
+    }
+
+    const o = event.data.object;
+    let result = "ignoré";
+    switch (event.type) {
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded":
+        if (o.payment_status === "paid" || o.payment_status === "no_payment_required") {
+          await fulfill(o);
+          result = "achats enregistrés";
+        }
+        break;
+      case "customer.subscription.created":
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted":
+        result = await syncSubscription(o);
+        break;
+      case "charge.refunded":
+        result = await handleRefund(o);
+        break;
+    }
+    console.log(`[webhook] ${event.type} → ${result}`);
+    return send(res, 200, { received: true });
+  }
+
   return async function api(req, res, next) {
     const url = new URL(req.url, "http://localhost");
     if (!url.pathname.startsWith("/api/")) return next();
@@ -204,6 +295,9 @@ export function createApi({ root, env: rawEnv }) {
 
       if (!stripe) return send(res, 500, { error: "Clé Stripe manquante : ajoute STRIPE_SECRET_KEY dans le fichier .env puis relance npm run dev." });
       if (!admin) return send(res, 500, { error: "Supabase n'est pas configuré : ajoute SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY dans le fichier .env puis relance npm run dev." });
+
+      // --- Messages envoyés par Stripe (paiements, abonnements, remboursements) ---
+      if (req.method === "POST" && url.pathname === "/api/stripe-webhook") return handleWebhook(req, res);
 
       // --- Créer une page de paiement ---
       if (req.method === "POST" && url.pathname === "/api/checkout") {
@@ -228,10 +322,10 @@ export function createApi({ root, env: rawEnv }) {
         const session = await stripe.checkout.sessions.create({
           mode: order.recurring ? "subscription" : "payment",
           line_items: order.items,
-          metadata: order.metadata,
+          metadata: { ...order.metadata, user_id: user.id }, // user_id : retrouvé aussi sur l'abonnement
           client_reference_id: user.id, // relie le paiement au compte client
           customer_email: user.email,
-          ...(order.recurring ? { subscription_data: { metadata: order.metadata } } : {}),
+          ...(order.recurring ? { subscription_data: { metadata: { ...order.metadata, user_id: user.id } } } : {}),
           // Managed Payments (Stripe = vendeur officiel) n'accepte pas les services faits
           // par un humain comme la création d'un site artisan : on le désactive.
           managed_payments: { enabled: false },
