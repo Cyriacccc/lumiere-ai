@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumière.AI — Sites, kits et apps prêts à l'emploi</title>
+  <meta name="description" content="Lumière.AI : des kits de sites web et des apps prêts à revendre pour freelances, agences et étudiants, et des sites clés en main pour les artisans." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Bandeau promo -->
+  <div class="promo">
+    <span>✦ Deux kits offerts avec un compte gratuit. Les autres : 49 €.</span>
+    <a href="#collection" class="promo-btn">Voir les kits gratuits</a>
+  </div>
+
+  <!-- En-tête -->
+  <header class="header">
+    <div class="container header-inner">
+      <a href="#" class="logo"><span class="logo-mark">✦</span> Lumière<span class="logo-ai">.AI</span></a>
+      <nav class="nav">
+        <a href="#collection">Collection</a>
+        <a href="#artisans">Artisans</a>
+        <a href="#tarifs">Tarifs</a>
+        <a href="#licence">Licence</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="header-actions">
+        <a href="#tarifs" class="pill">À vie · 279 €</a>
+        <button class="btn btn-ghost" data-open="login">Connexion</button>
+        <button class="cart-btn" data-open="cart" aria-label="Panier">🛒 <span id="cart-count">0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero + choix du profil -->
+  <section class="hero">
+    <div class="glow"></div>
+    <div class="container hero-inner">
+      <span class="tag">Nouveaux modèles chaque semaine</span>
+      <h1>Des sites web lumineux,<br /><em>prêts à être mis en ligne.</em></h1>
+      <p class="hero-sub" id="hero-sub"></p>
+
+      <div class="switch" role="tablist">
+        <button class="switch-btn active" data-audience="pro">Je crée des sites pour des clients<small>Freelance · Agence · Étudiant</small></button>
+        <button class="switch-btn" data-audience="artisan">Je veux mon propre site<small>Artisan · Commerçant</small></button>
+      </div>
+
+      <div class="hero-ctas" id="hero-ctas"></div>
+    </div>
+  </section>
+
+  <!-- Collection -->
+  <section class="section" id="collection">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">La collection</span>
+        <h2>Kits, apps et blocs</h2>
+        <p id="collection-sub"></p>
+      </div>
+
+      <div class="toolbar">
+        <div class="tabs" id="type-tabs">
+          <button class="tab active" data-type="kit">Kits <span></span></button>
+          <button class="tab" data-type="app">Apps <span></span></button>
+          <button class="tab" data-type="bloc">Blocs <span></span></button>
+        </div>
+        <select id="sort" class="select">
+          <option value="featured">En vedette</option>
+          <option value="loved">Les plus aimés</option>
+          <option value="new">Nouveautés</option>
+          <option value="price">Prix croissant</option>
+        </select>
+      </div>
+      <div class="chips" id="chips"></div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="request">
+        <p>Ton métier n'est pas dans la liste ?</p>
+        <button class="btn btn-ghost" data-open="request">Demander un modèle</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Espace artisans -->
+  <section class="section section-alt" id="artisans">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Pour les artisans</span>
+        <h2>Ton site, avec tes infos, en 5 minutes</h2>
+        <p>Choisis un modèle, remplis le formulaire et regarde ton site se construire en direct. Nous le mettons en ligne pour toi, sans rien à coder.</p>
+      </div>
+
+      <div class="builder">
+        <form class="builder-form" id="builder-form">
+          <label>Modèle
+            <select name="kit" id="b-kit"></select>
+          </label>
+          <label>Nom de l'entreprise
+            <input name="name" value="Dupont Plomberie" required />
+          </label>
+          <div class="row">
+            <label>Métier
+              <input name="job" value="Plombier chauffagiste" />
+            </label>
+            <label>Ville
+              <input name="city" value="Rennes" />
+            </label>
+          </div>
+          <label>Phrase d'accroche
+            <input name="tagline" value="Dépannage rapide, travail soigné, devis gratuit." />
+          </label>
+          <label>Services (un par ligne)
+            <textarea name="services" rows="4">Dépannage 7j/7
+Installation de chaudière
+Rénovation de salle de bain</textarea>
+          </label>
+          <div class="row">
+            <label>Téléphone
+              <input name="phone" value="06 12 34 56 78" />
+            </label>
+            <label>Couleur principale
+              <input type="color" name="color" value="#f5b942" />
+            </label>
+          </div>
+          <label>Horaires
+            <input name="hours" value="Lun–Sam · 8h–19h" />
+          </label>
+
+          <div class="builder-offer">
+            <div class="offer-options" id="offer-options"></div>
+            <button type="button" class="btn btn-primary btn-block" id="order-site">Commander mon site</button>
+            <p class="fine">Mise en ligne sous 48 h · nom de domaine inclus la 1re année · modifications illimitées pendant 30 jours.</p>
+          </div>
+        </form>
+
+        <div class="preview-wrap">
+          <div class="browser">
+            <div class="browser-bar"><i></i><i></i><i></i><span id="p-url">dupont-plomberie.fr</span></div>
+            <div class="preview" id="preview"></div>
+          </div>
+          <p class="fine center">Aperçu en direct. Le site final reprend tout le modèle (animations, galerie, avis, contact).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dans chaque kit -->
+  <section class="section" id="contenu">
+    <div class="container two-col">
+      <div>
+        <span class="eyebrow">Dans chaque zip</span>
+        <h2>Chaque kit est livré complet</h2>
+        <p>Pas un simple template : un vrai site fini, avec tout ce qu'il faut pour l'adapter à ton client en une après-midi.</p>
+        <ul class="checks">
+          <li><b>Code source complet</b> : HTML, CSS, JS, ou version React / Next.js</li>
+          <li><b>ADAPTER.md</b> : un prompt IA prêt à coller pour personnaliser le site</li>
+          <li><b>THEME.md</b> : la carte des couleurs et polices pour changer le style</li>
+          <li><b>Assets</b> : images, icônes et animations libres de droits</li>
+          <li><b>Licence</b> pour un nombre illimité de projets clients</li>
+        </ul>
+      </div>
+      <pre class="tree"><span class="t-dim">aube-v1.2.zip · 84 fichiers · 2,4 Mo</span>
+aube/
+├─ index.html
+├─ <span class="t-acc">ADAPTER.md</span>     <span class="t-dim">← prompt IA</span>
+├─ <span class="t-acc">THEME.md</span>       <span class="t-dim">← couleurs & polices</span>
+├─ LICENCE.md
+├─ css/
+│  └─ style.css
+├─ js/
+│  ├─ animations.js
+│  └─ menu.js
+├─ assets/
+│  ├─ hero.webm
+│  └─ photos/ <span class="t-dim">(24)</span>
+└─ react/      <span class="t-dim">← version Next.js</span></pre>
+    </div>
+  </section>
+
+  <!-- Comment ça marche -->
+  <section class="section section-alt" id="fonctionnement">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Comment ça marche</span>
+        <h2 id="steps-title"></h2>
+      </div>
+      <div class="steps" id="steps"></div>
+    </div>
+  </section>
+
+  <!-- Tarifs -->
+  <section class="section" id="tarifs">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Tarifs</span>
+        <h2 id="pricing-title"></h2>
+        <p id="pricing-sub"></p>
+      </div>
+      <div class="pricing" id="pricing"></div>
+      <p class="fine center">Prix TTC. Paiement sécurisé. Remboursement sous 14 jours si rien n'a été téléchargé.</p>
+    </div>
+  </section>
+
+  <!-- Licence -->
+  <section class="section section-alt" id="licence">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Licence</span>
+        <h2>La licence, en clair</h2>
+      </div>
+      <div class="license">
+        <div class="lic-card"><b>✓ Projets clients illimités</b><p>Construis et vends autant de sites que tu veux à tes clients avec un kit acheté.</p></div>
+        <div class="lic-card"><b>✓ Revends le site, pas le kit</b><p>Tu factures ton travail et le site fini. Tu ne peux pas revendre ni partager le kit brut comme template.</p></div>
+        <div class="lic-card"><b>✓ Une personne par licence</b><p>Une agence avec plusieurs créateurs prend une licence par personne, ou l'offre Équipe.</p></div>
+        <div class="lic-card"><b>✓ Artisans : le site est à toi</b><p>Le site livré t'appartient. Tu peux changer d'hébergeur quand tu veux, on te donne les fichiers.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="container narrow">
+      <div class="section-head">
+        <span class="eyebrow">FAQ</span>
+        <h2>Vos questions, nos réponses</h2>
+      </div>
+      <div class="faq" id="faq-list"></div>
+    </div>
+  </section>
+
+  <!-- Pied de page -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <a href="#" class="logo"><span class="logo-mark">✦</span> Lumière<span class="logo-ai">.AI</span></a>
+        <p class="muted">Des sites finis pour ceux qui créent des sites, et pour les artisans qui veulent juste le leur.</p>
+        <form class="newsletter" id="newsletter">
+          <input type="email" placeholder="ton@email.fr" required />
+          <button class="btn btn-primary">Recevoir les nouveautés</button>
+        </form>
+      </div>
+      <div>
+        <h4>Collection</h4>
+        <a href="#collection">Kits</a><a href="#collection">Apps</a><a href="#collection">Blocs</a><a href="#artisans">Artisans</a><a href="#tarifs">Tarifs</a>
+      </div>
+      <div>
+        <h4>Légal</h4>
+        <a href="#licence">Licence</a><a href="#">CGV</a><a href="#">Confidentialité</a><a href="#">Mentions légales</a>
+      </div>
+      <div>
+        <h4>Compte</h4>
+        <a href="#" data-open="login">Connexion</a><a href="#" data-open="login">Créer un compte</a><a href="#" data-open="request">Nous contacter</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 Lumière.AI</span>
+      <span>Paiements sécurisés</span>
+    </div>
+  </footer>
+
+  <!-- Fenêtre modale -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box">
+      <button class="modal-close" aria-label="Fermer">×</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

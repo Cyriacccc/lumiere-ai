@@ -1,0 +1,19 @@
+{
+  "name": "lumiere-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Site Lumière.AI : kits, apps et sites clés en main pour artisans",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "stripe": "^23.2.0"
+  }
+}

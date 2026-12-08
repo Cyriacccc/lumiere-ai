@@ -1,0 +1,193 @@
+// ===== Lumière.AI — page « Mon compte » =====
+// Déconnecté : formulaires de connexion / inscription.
+// Connecté : bibliothèque (kits, apps, blocs), sites commandés, abonnement.
+
+const root = $("#account");
+const next = new URLSearchParams(location.search).get("next"); // ex : "panier"
+let mode = "login"; // "login" ou "signup"
+
+const STATUS = {
+  en_attente: ["En attente", "On prépare ton site"],
+  en_cours: ["En cours", "On construit ton site"],
+  en_ligne: ["En ligne ✓", "Ton site est publié"],
+};
+const date = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+// ---------- Déconnecté ----------
+function authHTML() {
+  const signup = mode === "signup";
+  return `
+  <div class="container auth-wrap">
+    <div class="auth-card">
+      <span class="eyebrow">Espace client</span>
+      <h1>${signup ? "Crée ton compte" : "Bon retour !"}</h1>
+      <p class="muted">${next === "panier" ? "Connecte-toi pour finaliser ta commande : ton panier est gardé." : "Retrouve tes kits, tes téléchargements et le suivi de ton site."}</p>
+
+      <div class="who">
+        <button class="${!signup ? "active" : ""}" data-mode="login">Connexion</button>
+        <button class="${signup ? "active" : ""}" data-mode="signup">Créer un compte</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        ${signup ? `
+        <label>Ton nom<input name="full_name" required autocomplete="name" /></label>
+        <div class="role-pick">
+          <label><input type="radio" name="role" value="pro" checked /><span><b>Je crée des sites</b><small>Freelance · Agence · Étudiant</small></span></label>
+          <label><input type="radio" name="role" value="artisan" /><span><b>Je suis artisan</b><small>Je veux mon propre site</small></span></label>
+        </div>` : ""}
+        <label>E-mail<input name="email" type="email" required autocomplete="email" /></label>
+        <label>Mot de passe<input name="password" type="password" required minlength="6" autocomplete="${signup ? "new-password" : "current-password"}" /></label>
+        <button class="btn btn-primary btn-block">${signup ? "Créer mon compte" : "Se connecter"}</button>
+        <p class="auth-msg" id="auth-msg"></p>
+      </form>
+    </div>
+  </div>`;
+}
+
+async function submitAuth(form) {
+  const f = Object.fromEntries(new FormData(form).entries());
+  const msg = $("#auth-msg");
+  const btn = form.querySelector("button");
+  btn.disabled = true;
+  msg.className = "auth-msg";
+  msg.textContent = "Un instant…";
+
+  if (mode === "signup") {
+    const { data, error } = await sb.auth.signUp({
+      email: f.email,
+      password: f.password,
+      options: {
+        data: { full_name: f.full_name, role: f.role }, // copié dans la table profiles
+        emailRedirectTo: location.origin + "/compte.html" + (next ? "?next=" + next : ""),
+      },
+    });
+    btn.disabled = false;
+    if (error) return showError(msg, error);
+    storeAudience(f.role);
+    if (!data.session) {
+      msg.className = "auth-msg ok";
+      msg.textContent = "Compte créé ! Clique sur le lien reçu par e-mail pour l'activer, puis reviens ici.";
+    }
+    return; // si connecté directement, onAuthStateChange redessine la page
+  }
+
+  const { error } = await sb.auth.signInWithPassword({ email: f.email, password: f.password });
+  btn.disabled = false;
+  if (error) showError(msg, error);
+}
+
+function showError(el, error) {
+  const fr = {
+    "Invalid login credentials": "E-mail ou mot de passe incorrect.",
+    "Email not confirmed": "Confirme d'abord ton e-mail avec le lien reçu.",
+    "User already registered": "Un compte existe déjà avec cet e-mail : connecte-toi.",
+  };
+  el.className = "auth-msg error";
+  el.textContent = fr[error.message] || error.message;
+}
+
+// ---------- Connecté ----------
+async function dashboardHTML() {
+  const [{ data: profile }, { data: purchases }, { data: sites }] = await Promise.all([
+    sb.from("profiles").select("full_name, role, created_at").eq("id", user.id).maybeSingle(),
+    sb.from("purchases").select("product_id, kind, amount, expires_at, created_at").order("created_at", { ascending: false }),
+    sb.from("site_orders").select("id, kit_id, offer, infos, status, created_at").order("created_at", { ascending: false }),
+  ]);
+
+  const items = (purchases || []).filter((r) => ["kit", "app", "bloc"].includes(r.kind));
+  const plans = (purchases || []).filter((r) => r.kind === "plan" || r.kind === "addon");
+  const name = profile?.full_name || user.email.split("@")[0];
+
+  // Avec un accès Annuel / à vie, toute la collection est dans la bibliothèque
+  const library = hasAllAccess()
+    ? PRODUCTS.map((p) => ({ p, row: items.find((r) => r.product_id === p.id) }))
+    : items.map((r) => ({ p: findProduct(r.product_id), row: r })).filter((x) => x.p);
+
+  return `
+  <div class="container">
+    <div class="account-head">
+      <div>
+        <span class="eyebrow">${profile?.role === "artisan" ? "Espace artisan" : "Espace créateur"}</span>
+        <h1>Salut ${esc(name)} 👋</h1>
+        <p class="muted">${esc(user.email)}${profile?.created_at ? " · client depuis le " + date(profile.created_at) : ""}</p>
+      </div>
+      <button class="btn btn-ghost" id="logout">Se déconnecter</button>
+    </div>
+
+    ${plans.length ? `
+    <section class="account-block">
+      <h2>Mes abonnements</h2>
+      <div class="rows">
+        ${plans.map((r) => {
+          const expired = r.expires_at && new Date(r.expires_at) < new Date();
+          const label = r.product_id === "plan-Annuel" ? "Accès Annuel — tous les kits" : r.product_id === "plan-À vie" ? "Accès à vie — tous les kits" : (findProduct(r.product_id.replace("addon-", ""))?.name || r.product_id) + " (option du site)";
+          return `<div class="row-item"><span><b>${esc(label)}</b><small>${r.expires_at ? (expired ? "Expiré le " : "Jusqu'au ") + date(r.expires_at) : r.kind === "addon" ? r.amount + " €/mois" : "À vie"}</small></span><span class="status ${expired ? "" : "on"}">${expired ? "Expiré" : "Actif"}</span></div>`;
+        }).join("")}
+      </div>
+    </section>` : ""}
+
+    <section class="account-block">
+      <h2>Mes sites</h2>
+      ${(sites || []).length ? `<div class="rows">
+        ${sites.map((s) => {
+          const kit = findProduct(s.kit_id);
+          const offer = ARTISAN_OFFERS.find((o) => o.id === s.offer);
+          const [label, help] = STATUS[s.status] || [s.status, ""];
+          return `<div class="row-item">
+            <span><b>${esc(s.infos?.nom || "Mon site")}</b><small>Modèle ${esc(kit?.name || s.kit_id)} · formule ${esc(offer?.name || s.offer)} · commandé le ${date(s.created_at)}</small></span>
+            <span class="status ${s.status === "en_ligne" ? "on" : "wait"}" title="${help}">${label}</span>
+          </div>`;
+        }).join("")}
+      </div>` : `<p class="muted empty">Aucun site commandé. <a href="index.html#artisans">Créer mon site →</a></p>`}
+    </section>
+
+    <section class="account-block">
+      <h2>Ma bibliothèque ${library.length ? `<small>${library.length}</small>` : ""}</h2>
+      ${library.length ? `<div class="library">
+        ${library.map(({ p, row }) => `
+        <div class="lib-item">
+          <a href="${productUrl(p)}" class="lib-img" style="background:linear-gradient(135deg, ${p.colors[0]}, #0d0b10)">${p.img ? `<img src="${p.img}" alt="" loading="lazy" />` : `<span>${p.icon}</span>`}</a>
+          <div class="lib-body">
+            <b>${esc(p.name)}</b>
+            <small>${TYPE_LABEL[p.type].slice(0, -1)} · ${row ? "obtenu le " + date(row.created_at) : "inclus dans ton accès"}</small>
+            <button class="btn btn-ghost" data-download="${p.id}">⬇ Télécharger</button>
+          </div>
+        </div>`).join("")}
+      </div>` : `<p class="muted empty">Ta bibliothèque est vide. <a href="index.html#collection">Parcourir les kits →</a></p>`}
+    </section>
+  </div>`;
+}
+
+// ---------- Affichage ----------
+async function render() {
+  await sbReady;
+  if (!sb) {
+    root.innerHTML = `
+      <div class="container auth-wrap"><div class="auth-card">
+        <h1>Comptes pas encore activés</h1>
+        <p class="muted">Ajoute SUPABASE_URL, SUPABASE_ANON_KEY et SUPABASE_SERVICE_ROLE_KEY dans le fichier .env, puis relance <b>npm run dev</b>.</p>
+      </div></div>`;
+    return;
+  }
+  if (!user) {
+    root.innerHTML = authHTML();
+    return;
+  }
+  if (next === "panier") { location.href = "index.html?panier=1"; return; }
+  root.innerHTML = await dashboardHTML();
+}
+
+document.addEventListener("click", async (e) => {
+  const el = e.target.closest("button");
+  if (!el) return;
+  if (el.dataset.mode) { mode = el.dataset.mode; root.innerHTML = authHTML(); }
+  if (el.id === "logout") { await sb.auth.signOut(); toast("À bientôt !"); }
+  if (el.dataset.download) toast("Les fichiers des kits seront disponibles ici dès qu'ils seront en ligne");
+});
+
+document.addEventListener("submit", (e) => {
+  if (e.target.id === "auth-form") { e.preventDefault(); submitAuth(e.target); }
+});
+
+document.addEventListener("auth:change", render);
+render();

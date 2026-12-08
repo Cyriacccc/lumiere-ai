@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# Clés secrètes : ne jamais les mettre dans Git
+.env
+.env.local
+# Fichiers générés par une extension VS Code (pas le site)
+.github/modernize/
