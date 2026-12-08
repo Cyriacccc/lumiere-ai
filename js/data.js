@@ -116,14 +116,14 @@ const FAQ = [
 // Remplis chaque ligne : tant qu'une valeur est vide, la page affiche
 // un repère jaune « à compléter ».
 const LEGAL = {
-  owner: "",       // Nom et prénom (ou raison sociale si société)
-  status: "",      // ex. "Entrepreneur individuel (micro-entreprise)" ou "SAS au capital de 1 000 €"
-  siret: "",       // 14 chiffres
-  address: "",     // Adresse postale complète
-  email: "",       // E-mail de contact public (ex. contact@ton-domaine.fr)
-  phone: "",       // Conseillé
+  owner: "Cyriac Dupouey", // Nom et prénom (ou raison sociale si société)
+  status: "Entrepreneur individuel (micro-entreprise)",
+  siret: "",       // 14 chiffres — à ajouter dès l'immatriculation
+  address: "33400 Talence", // Adresse postale complète : ajouter le n° et la rue
+  email: "cyriacd35@gmail.com", // E-mail de contact public
+  phone: "07 83 93 98 93",
   vat: "",         // N° de TVA intracommunautaire. Vide = franchise de TVA (art. 293 B du CGI)
-  publisher: "",   // Directeur de la publication (en général toi)
+  publisher: "Cyriac Dupouey", // Directeur de la publication
   mediator: "",    // Médiateur de la consommation (obligatoire), ex. "CM2C, 49 rue de Ponthieu, 75008 Paris"
   mediatorUrl: "", // Site du médiateur, ex. "https://www.cm2c.net"
   host: "Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com)",
