@@ -77,5 +77,25 @@ export function createMailer(env) {
     return send({ to: env.ADMIN_EMAIL, subject: `🔔 Nouvelle commande · ${euros(total)}${sites.length ? " · site artisan" : ""}`, html: layout("Nouvelle commande", body, { url: "https://dashboard.stripe.com/payments", label: "Ouvrir Stripe" }) });
   }
 
-  return { enabled, orderConfirmation, adminNotification };
+  // ---------- Au client : avancement de son site ----------
+  async function siteStatus({ to, name, siteName, status, url }) {
+    const texts = {
+      en_cours: {
+        subject: `🔧 On construit ton site « ${siteName} »`,
+        title: "Ton site est en construction",
+        body: "Bonne nouvelle : on a commencé à construire ton site avec les infos que tu nous as données. On te prévient dès qu'il est en ligne.",
+      },
+      en_ligne: {
+        subject: `🎉 Ton site « ${siteName} » est en ligne !`,
+        title: "Ton site est en ligne !",
+        body: `Ton site est publié et visible par tes clients${url ? ` à l'adresse <a href="${esc(url)}" style="color:#b07a10">${esc(url)}</a>` : ""}. Tu as 30 jours de modifications illimitées : réponds simplement à cet e-mail pour demander un changement.`,
+      },
+    }[status];
+    if (!texts) return false;
+    const html = layout(texts.title, `<p style="line-height:1.6">${name ? `Bonjour ${esc(name)},` : "Bonjour,"}<br>${texts.body}</p>`,
+      status === "en_ligne" && url ? { url, label: "Voir mon site" } : { url: `${site}/compte.html`, label: "Suivre mon site" });
+    return send({ to, subject: texts.subject, html, replyTo: env.ADMIN_EMAIL });
+  }
+
+  return { enabled, orderConfirmation, adminNotification, siteStatus };
 }

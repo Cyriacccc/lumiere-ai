@@ -165,10 +165,12 @@ function showError(el, error) {
 
 // ---------- Connecté ----------
 async function dashboardHTML() {
-  const [{ data: profile }, { data: purchases }, { data: sites }] = await Promise.all([
+  const [{ data: profile }, { data: purchases }, { data: sites }, isAdmin] = await Promise.all([
     sb.from("profiles").select("full_name, role, created_at").eq("id", user.id).maybeSingle(),
     sb.from("purchases").select("product_id, kind, amount, expires_at, created_at").order("created_at", { ascending: false }),
-    sb.from("site_orders").select("id, kit_id, offer, infos, status, subscription_status, created_at").order("created_at", { ascending: false }),
+    sb.from("site_orders").select("id, kit_id, offer, infos, status, subscription_status, site_url, created_at").order("created_at", { ascending: false }),
+    // Le serveur dit si ce compte est l'administrateur (ADMIN_EMAIL)
+    fetch("/api/admin/me", { headers: { Authorization: "Bearer " + (await authToken()) } }).then((r) => r.json()).then((j) => j.admin).catch(() => false),
   ]);
 
   const items = (purchases || []).filter((r) => ["kit", "app", "bloc"].includes(r.kind));
@@ -188,7 +190,10 @@ async function dashboardHTML() {
         <h1>Salut ${esc(name)} 👋</h1>
         <p class="muted">${esc(user.email)}${profile?.created_at ? " · client depuis le " + date(profile.created_at) : ""}</p>
       </div>
-      <button class="btn btn-ghost" id="logout">Se déconnecter</button>
+      <div class="badges-inline">
+        ${isAdmin ? `<a class="btn btn-primary" href="admin.html">Espace admin</a>` : ""}
+        <button class="btn btn-ghost" id="logout">Se déconnecter</button>
+      </div>
     </div>
 
     ${plans.length ? `
@@ -215,6 +220,7 @@ async function dashboardHTML() {
           return `<div class="row-item">
             <span><b>${esc(s.infos?.nom || "Mon site")}</b><small>Modèle ${esc(kit?.name || s.kit_id)} · formule ${esc(offer?.name || s.offer)} · commandé le ${date(s.created_at)}</small></span>
             <span class="badges-inline">
+              ${s.site_url ? `<a class="link-btn" href="${esc(s.site_url)}" target="_blank" rel="noopener">Voir mon site ↗</a>` : ""}
               ${sub ? `<span class="status ${sub[1]}">${sub[0]}</span>` : ""}
               <span class="status ${s.status === "en_ligne" ? "on" : "wait"}" title="${help}">${label}</span>
             </span>

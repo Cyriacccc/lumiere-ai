@@ -7,6 +7,7 @@
 //   GET  /api/session    → vérifie un paiement et enregistre les achats dans le compte
 //   GET  /api/download   → lien de téléchargement temporaire d'un kit acheté
 //   POST /api/stripe-webhook → messages de Stripe (paiements, abonnements, remboursements)
+//   /api/admin/...       → espace admin (réservé au compte ADMIN_EMAIL)
 //
 // SÉCURITÉ : on ne fait jamais confiance aux prix envoyés par le navigateur.
 // On relit les vrais prix dans js/data.js à chaque commande.
@@ -414,6 +415,77 @@ export function createApi({ root, env: rawEnv }) {
 
         await admin.from("downloads").insert({ user_id: user.id, product_id: id });
         return send(res, 200, { url: signed.signedUrl, left: DOWNLOADS_PER_DAY - count - 1 });
+      }
+
+      // ========== Espace admin (réservé au compte ADMIN_EMAIL) ==========
+      if (url.pathname.startsWith("/api/admin/")) {
+        const user = await getUser(req);
+        const isAdmin = Boolean(user && env.ADMIN_EMAIL && user.email?.toLowerCase() === env.ADMIN_EMAIL.trim().toLowerCase());
+
+        // Le navigateur demande juste « suis-je admin ? » (pour afficher le lien)
+        if (req.method === "GET" && url.pathname === "/api/admin/me") return send(res, 200, { admin: isAdmin });
+        if (!isAdmin) return send(res, 403, { error: "Accès réservé à l'administrateur." });
+
+        // --- Toutes les données du tableau de bord ---
+        if (req.method === "GET" && url.pathname === "/api/admin/overview") {
+          const [p, b, s] = await Promise.all([
+            admin.from("profiles").select("id, email, full_name, role, created_at").order("created_at", { ascending: false }),
+            admin.from("purchases").select("user_id, product_id, kind, amount, expires_at, created_at").order("created_at", { ascending: false }),
+            admin.from("site_orders").select("*").order("created_at", { ascending: false }),
+          ]);
+          for (const r of [p, b, s]) if (r.error) throw new Error(r.error.message);
+          const { ARTISAN_OFFERS } = loadCatalog(root);
+          const offer = (id) => ARTISAN_OFFERS.find((o) => o.id === id) || { price: 0, monthly: 0 };
+          const now = new Date();
+          const active = (r) => !r.expires_at || new Date(r.expires_at) > now;
+          const subActive = (o) => !["canceled", "unpaid"].includes(o.subscription_status);
+
+          const sales = b.data.filter((r) => r.kind !== "addon").reduce((t, r) => t + Number(r.amount), 0)
+            + s.data.reduce((t, o) => t + offer(o.offer).price, 0);
+          const mrr = s.data.filter(subActive).reduce((t, o) => t + offer(o.offer).monthly, 0)
+            + b.data.filter((r) => r.kind === "addon" && active(r)).reduce((t, r) => t + Number(r.amount), 0)
+            + b.data.filter((r) => r.product_id === "plan-Annuel" && active(r)).length * (99 / 12);
+
+          return send(res, 200, {
+            stats: {
+              customers: p.data.length,
+              sales: Math.round(sales),
+              mrr: Math.round(mrr),
+              pendingSites: s.data.filter((o) => o.status !== "en_ligne" && subActive(o)).length,
+            },
+            profiles: p.data,
+            purchases: b.data,
+            sites: s.data,
+          });
+        }
+
+        // --- Changer le statut d'un site (+ e-mail au client) ---
+        if (req.method === "POST" && url.pathname === "/api/admin/site") {
+          const { id, status, site_url, notify } = await readJSON(req);
+          if (!["en_attente", "en_cours", "en_ligne"].includes(status)) return send(res, 400, { error: "Statut invalide" });
+          const cleanUrl = String(site_url || "").trim();
+          if (cleanUrl && !/^https?:\/\/\S+$/.test(cleanUrl)) return send(res, 400, { error: "L'adresse du site doit commencer par https://" });
+
+          const { data: before, error: e0 } = await admin.from("site_orders").select("*").eq("id", id).maybeSingle();
+          if (e0 || !before) return send(res, 404, { error: "Commande introuvable" });
+
+          const { error: e1 } = await admin.from("site_orders").update({
+            status,
+            site_url: cleanUrl || null,
+            ...(status !== before.status ? { status_updated_at: new Date().toISOString() } : {}),
+          }).eq("id", id);
+          if (e1) throw new Error(e1.message);
+
+          // E-mail au client seulement si le statut change (et si la case est cochée)
+          let emailed = false;
+          if (notify && status !== before.status && status !== "en_attente") {
+            const { data: prof } = await admin.from("profiles").select("email, full_name").eq("id", before.user_id).maybeSingle();
+            emailed = await mailer.siteStatus({ to: prof?.email, name: prof?.full_name, siteName: before.infos?.nom || "ton site", status, url: cleanUrl });
+          }
+          return send(res, 200, { ok: true, emailed });
+        }
+
+        return send(res, 404, { error: "Route admin inconnue" });
       }
 
       return send(res, 404, { error: "Route inconnue" });
