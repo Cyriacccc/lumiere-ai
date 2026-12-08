@@ -226,16 +226,20 @@ function treeHTML(files, size) {
   return `<span class="t-dim">${p.id}-${v}.zip · ${files} fichiers · ${size} Mo</span>
 ${p.id}/
 ├─ index.html
-├─ <span class="t-acc">ADAPTER.md</span>     <span class="t-dim">← prompt IA</span>
+${p.type === "kit" ? `├─ <span class="t-acc">content.js</span>     <span class="t-dim">← tous les textes</span>\n` : ""}├─ <span class="t-acc">ADAPTER.md</span>     <span class="t-dim">← prompt IA</span>
 ├─ <span class="t-acc">THEME.md</span>       <span class="t-dim">← couleurs & polices</span>
 ├─ LICENCE.md
 ├─ css/
 │  └─ style.css
-├─ js/
-│  └─ ${p.type === "app" ? "widget.js" : "animations.js"}
-${p.type === "app" ? "└─ dashboard/   <span class=\"t-dim\">← espace de gestion</span>" : `├─ assets/
-│  └─ photos/ <span class="t-dim">(${12 + (seed % 20)})</span>
-└─ react/      <span class="t-dim">← version Next.js</span>`}`;
+${p.type === "app" ? `├─ js/
+│  └─ widget.js
+└─ dashboard/   <span class="t-dim">← espace de gestion</span>` : `├─ js/
+│  ├─ main.js
+│  └─ scene.js   <span class="t-dim">← la scène 3D</span>
+├─ vendor/       <span class="t-dim">← Three.js</span>
+└─ assets/
+   ├─ poster.jpg
+   └─ photos/ <span class="t-dim">(${12 + (seed % 20)})</span>`}`;
 }
 
 function similar() {

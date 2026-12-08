@@ -158,28 +158,29 @@ Rénovation de salle de bain</textarea>
         <h2>Chaque kit est livré complet</h2>
         <p>Pas un simple template : un vrai site fini, avec tout ce qu'il faut pour l'adapter à ton client en une après-midi.</p>
         <ul class="checks">
-          <li><b>Code source complet</b> : HTML, CSS, JS, ou version React / Next.js</li>
+          <li><b>Code source complet</b> : HTML, CSS, JS et scène 3D Three.js, sans installation</li>
+          <li><b>content.js</b> : tous les textes au même endroit, à modifier en quelques minutes</li>
           <li><b>ADAPTER.md</b> : un prompt IA prêt à coller pour personnaliser le site</li>
           <li><b>THEME.md</b> : la carte des couleurs et polices pour changer le style</li>
-          <li><b>Assets</b> : images, icônes et animations libres de droits</li>
           <li><b>Licence</b> pour un nombre illimité de projets clients</li>
         </ul>
       </div>
       <pre class="tree"><span class="t-dim">aube-v1.2.zip · 84 fichiers · 2,4 Mo</span>
 aube/
 ├─ index.html
+├─ <span class="t-acc">content.js</span>     <span class="t-dim">← tous les textes</span>
 ├─ <span class="t-acc">ADAPTER.md</span>     <span class="t-dim">← prompt IA</span>
 ├─ <span class="t-acc">THEME.md</span>       <span class="t-dim">← couleurs & polices</span>
 ├─ LICENCE.md
 ├─ css/
 │  └─ style.css
 ├─ js/
-│  ├─ animations.js
-│  └─ menu.js
-├─ assets/
-│  ├─ hero.webm
-│  └─ photos/ <span class="t-dim">(24)</span>
-└─ react/      <span class="t-dim">← version Next.js</span></pre>
+│  ├─ main.js
+│  └─ scene.js   <span class="t-dim">← la scène 3D</span>
+├─ vendor/       <span class="t-dim">← Three.js</span>
+└─ assets/
+   ├─ poster.jpg
+   └─ photos/ <span class="t-dim">(24)</span></pre>
     </div>
   </section>
 

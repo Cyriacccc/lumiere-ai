@@ -52,7 +52,7 @@ const PRICING = {
     sub: "Achète au besoin, ou débloque toute la collection et revends autant de sites que tu veux.",
     plans: [
       { name: "Kit à l'unité", price: "49 €", per: "une fois", items: ["Un kit complet + code source", "Prompt IA d'adaptation", "Guide de thème", "Licence clients illimités", "Accès à vie à ce kit"], cta: "Choisir un kit", action: "collection", note: "Idéal pour un premier client" },
-      { name: "Annuel", price: "99 €", per: "/ an", items: ["Tous les kits et toutes les apps", "Un nouveau kit chaque semaine", "Tous les blocs", "Version React / Next.js", "Accès tant que l'abonnement est actif"], cta: "Démarrer l'annuel", action: "plan:Annuel:99", note: "Rentable dès le 3e kit", featured: true },
+      { name: "Annuel", price: "99 €", per: "/ an", items: ["Tous les kits et toutes les apps", "Un nouveau kit chaque semaine", "Tous les blocs", "Toutes les mises à jour des kits", "Accès tant que l'abonnement est actif"], cta: "Démarrer l'annuel", action: "plan:Annuel:99", note: "Rentable dès le 3e kit", featured: true },
       { name: "À vie", price: "279 €", per: "une fois", items: ["Tout ce qui est dans l'annuel", "Tous les futurs kits et apps", "Accès pour toujours", "Support prioritaire", "Accès anticipé aux nouveautés"], cta: "Acheter l'accès à vie", action: "plan:À vie:279", note: "Rentable dès le 6e kit" },
     ],
   },
