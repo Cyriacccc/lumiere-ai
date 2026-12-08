@@ -27,6 +27,7 @@ const PLANS = {
 const ADDON_MONTHLY = 10; // une app ajoutée au site d'un artisan
 const KITS_BUCKET = "kits";     // espace de stockage privé Supabase (voir supabase/002_telechargements.sql)
 const DOWNLOADS_PER_DAY = 10;   // par client et par produit
+const CGV_VERSION = "2026-12-08"; // à changer à chaque modification de cgv.html
 
 // Lit js/data.js (fichier prévu pour le navigateur) et récupère le catalogue
 export function loadCatalog(root) {
@@ -332,8 +333,11 @@ export function createApi({ root, env: rawEnv }) {
         const user = await getUser(req);
         if (!user) return send(res, 401, { error: "Connecte-toi pour payer.", login: true });
 
-        const { cart } = await readJSON(req);
+        const { cart, acceptedTerms } = await readJSON(req);
         if (!Array.isArray(cart) || cart.length === 0) return send(res, 400, { error: "Panier vide" });
+        if (acceptedTerms !== true) return send(res, 400, { error: "Accepte les CGV pour continuer." });
+        // Preuve de l'acceptation des CGV (version = date de mise à jour des CGV)
+        const terms = { cgv_accepted_at: new Date().toISOString(), cgv_version: CGV_VERSION };
 
         const catalog = loadCatalog(root);
         const order = buildOrder(cart, catalog);
@@ -350,7 +354,7 @@ export function createApi({ root, env: rawEnv }) {
         const session = await stripe.checkout.sessions.create({
           mode: order.recurring ? "subscription" : "payment",
           line_items: order.items,
-          metadata: { ...order.metadata, user_id: user.id }, // user_id : retrouvé aussi sur l'abonnement
+          metadata: { ...order.metadata, ...terms, user_id: user.id }, // user_id : retrouvé aussi sur l'abonnement
           client_reference_id: user.id, // relie le paiement au compte client
           customer_email: user.email,
           ...(order.recurring ? { subscription_data: { metadata: { ...order.metadata, user_id: user.id } } } : {}),

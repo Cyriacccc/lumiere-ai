@@ -392,3 +392,32 @@ h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.9rem, 4vw, 
   .site-details { grid-template-columns: repeat(2, 1fr); }
 }
 .site-card-head .badges-inline { align-self: flex-start; align-items: center; }
+
+/* ===== Pages légales ===== */
+.legal { padding: 4rem 0 5rem; }
+.legal .container { max-width: 780px; }
+.legal h1 { font-family: var(--serif); font-weight: 400; font-size: 2.6rem; line-height: 1.1; margin: .4rem 0 .6rem; }
+.legal .updated { color: var(--muted); font-size: .9rem; margin-bottom: 2rem; }
+.legal .intro { font-size: 1.05rem; color: var(--muted); margin-bottom: 2rem; }
+.legal .toc { border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.4rem; margin-bottom: 2.5rem; columns: 2; column-gap: 2rem; font-size: .9rem; }
+.legal .toc a { display: block; color: var(--muted); padding: .2rem 0; break-inside: avoid; }
+.legal .toc a:hover { color: var(--text); }
+.legal h2 { font-size: 1.35rem; margin: 2.6rem 0 .8rem; scroll-margin-top: 90px; }
+.legal h3 { font-size: 1.05rem; margin: 1.6rem 0 .5rem; }
+.legal p, .legal li { color: #c9c7d1; line-height: 1.7; }
+.legal p { margin-bottom: .9rem; }
+.legal ul { padding-left: 1.2rem; margin-bottom: 1rem; }
+.legal li { margin-bottom: .35rem; }
+.legal a { color: var(--gold-2); }
+.legal strong { color: var(--text); font-weight: 600; }
+.legal .box { border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.4rem; margin: 1rem 0 1.4rem; background: rgba(255,255,255,.02); }
+.legal .box p:last-child { margin-bottom: 0; }
+.legal table { width: 100%; border-collapse: collapse; margin: .6rem 0 1.4rem; font-size: .9rem; }
+.legal th, .legal td { text-align: left; vertical-align: top; padding: .65rem .8rem; border-bottom: 1px solid var(--line); color: #c9c7d1; }
+.legal th { color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+mark.todo { background: rgba(245,185,66,.18); color: var(--gold-2); border: 1px dashed var(--gold); border-radius: 6px; padding: 0 .35rem; font-size: .9em; }
+.cgv-check { display: flex; gap: .6rem; align-items: flex-start; font-size: .82rem; color: var(--muted); line-height: 1.5; margin: 1rem 0 .8rem; padding: .7rem .8rem; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+.cgv-check input { margin-top: .2rem; flex-shrink: 0; accent-color: var(--gold); }
+.cgv-check a { color: var(--gold-2); text-decoration: underline; }
+.cgv-check.needed { border-color: var(--gold); background: rgba(245,185,66,.06); }
+@media (max-width: 640px) { .legal .toc { columns: 1; } .legal h1 { font-size: 2rem; } }

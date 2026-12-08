@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Politique de confidentialité — Lumière.AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo"><span class="logo-mark">✦</span> Lumière<span class="logo-ai">.AI</span></a>
+      <nav class="nav">
+        <a href="index.html#collection">Collection</a>
+        <a href="index.html#artisans">Artisans</a>
+        <a href="index.html#tarifs">Tarifs</a>
+        <a href="index.html#licence">Licence</a>
+        <a href="index.html#faq">FAQ</a>
+      </nav>
+      <div class="header-actions">
+        <button class="btn btn-ghost" data-open="login">Connexion</button>
+        <button class="cart-btn" data-open="cart" aria-label="Panier">🛒 <span id="cart-count">0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="legal">
+    <div class="container">
+      <span class="eyebrow">Légal</span>
+      <h1>Politique de confidentialité</h1>
+      <p class="updated">Dernière mise à jour : <span data-legal="updated"></span></p>
+
+      <p class="intro">On collecte le strict nécessaire pour te vendre nos produits et créer ton site. Pas de publicité, pas de pistage, pas de revente de données.</p>
+
+      <h2>1. Responsable du traitement</h2>
+      <p><span data-legal="owner"></span> (Lumière.AI), <span data-legal="address"></span>. Contact pour toute question sur tes données : <span data-legal="email"></span>.</p>
+
+      <h2>2. Les données que nous traitons</h2>
+      <table>
+        <thead><tr><th>Données</th><th>Pourquoi</th><th>Base légale</th><th>Durée de conservation</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Compte</strong> : e-mail, nom, profil (créateur ou artisan), mot de passe chiffré</td><td>Créer et sécuriser ton compte, te donner accès à tes achats</td><td>Exécution du contrat</td><td>Tant que le compte existe, puis supprimé après 3 ans d'inactivité</td></tr>
+          <tr><td><strong>Commandes</strong> : produits achetés, montants, dates, identifiants de paiement Stripe, adresse de facturation</td><td>Livrer, facturer, gérer les remboursements et abonnements</td><td>Exécution du contrat, obligation légale (comptabilité)</td><td>10 ans (obligation comptable)</td></tr>
+          <tr><td><strong>Informations de ton site</strong> (artisans) : nom de l'entreprise, métier, ville, téléphone, horaires, services, couleur</td><td>Créer, publier et maintenir ton site</td><td>Exécution du contrat</td><td>Durée du forfait, puis 1 an</td></tr>
+          <tr><td><strong>Téléchargements</strong> : produit et date</td><td>Limiter les abus, appliquer la règle de remboursement</td><td>Intérêt légitime</td><td>Durée du compte</td></tr>
+          <tr><td><strong>E-mails envoyés</strong> : type et date</td><td>Éviter les envois en double</td><td>Intérêt légitime</td><td>1 an</td></tr>
+          <tr><td><strong>Données de connexion</strong> : adresse IP, journaux techniques</td><td>Sécurité du service, prévention de la fraude</td><td>Intérêt légitime</td><td>12 mois maximum</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Paiement :</strong> tes données de carte bancaire sont saisies directement chez Stripe. Nous n'y avons jamais accès et ne les stockons pas.</p>
+
+      <h2>3. Qui y a accès ?</h2>
+      <p>Seul l'éditeur de Lumière.AI, et nos prestataires techniques, uniquement pour faire fonctionner le service :</p>
+      <ul>
+        <li><strong>Supabase</strong> : comptes clients, base de données, stockage des fichiers ;</li>
+        <li><strong>Stripe</strong> : paiements et abonnements ;</li>
+        <li><strong>Resend</strong> : envoi des e-mails (confirmation de commande, avancement de ton site, mot de passe) ;</li>
+        <li><strong>Vercel</strong> : hébergement du site.</li>
+      </ul>
+      <p>Certains de ces prestataires sont établis aux États-Unis. Les transferts sont encadrés par le cadre de protection des données UE–États-Unis (Data Privacy Framework) lorsque le prestataire y adhère, ou par les clauses contractuelles types de la Commission européenne. Nous ne vendons ni ne louons jamais tes données.</p>
+
+      <h2>4. Cookies et stockage local</h2>
+      <p>Nous n'utilisons <strong>aucun cookie publicitaire ni outil de mesure d'audience</strong>. Le site enregistre seulement dans ton navigateur (stockage local) ce qui est indispensable à son fonctionnement : ton panier, ton profil (créateur ou artisan) et ta session de connexion. Ces éléments ne nécessitent pas ton consentement et disparaissent si tu vides les données de ton navigateur.</p>
+      <p>Les polices de caractères sont chargées depuis Google Fonts et la bibliothèque de connexion depuis jsDelivr : ces services reçoivent ton adresse IP lors du chargement de la page.</p>
+
+      <h2>5. Tes droits</h2>
+      <p>Conformément au RGPD et à la loi Informatique et Libertés, tu peux à tout moment :</p>
+      <ul>
+        <li>accéder à tes données et en obtenir une copie ;</li>
+        <li>les faire corriger ou supprimer (suppression du compte comprise) ;</li>
+        <li>t'opposer à un traitement ou demander sa limitation ;</li>
+        <li>récupérer tes données dans un format lisible (portabilité) ;</li>
+        <li>définir des directives sur leur sort après ton décès.</li>
+      </ul>
+      <p>Écris-nous à <span data-legal="email"></span> : nous répondons sous un mois. Les données de facturation que la loi nous oblige à conserver sont gardées jusqu'à la fin du délai légal, même après suppression du compte.</p>
+      <p>Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une réclamation à la CNIL (cnil.fr).</p>
+
+      <h2>6. Sécurité</h2>
+      <p>Les échanges sont chiffrés (HTTPS), les mots de passe sont stockés de façon chiffrée, chaque client ne peut lire que ses propres données, et les fichiers des kits sont stockés dans un espace privé, accessible uniquement par des liens temporaires réservés aux acheteurs.</p>
+
+      <h2>7. Modifications</h2>
+      <p>Cette politique peut évoluer. En cas de changement important, nous te prévenons par e-mail.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-bottom">
+      <span>© 2026 Lumière.AI</span>
+      <span><a href="cgv.html">CGV</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="confidentialite.html">Confidentialité</a></span>
+    </div>
+  </footer>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box">
+      <button class="modal-close" aria-label="Fermer">×</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+</body>
+</html>

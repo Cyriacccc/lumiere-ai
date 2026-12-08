@@ -102,6 +102,9 @@ function cartHTML() {
     ${cart.map((c) => `<div class="cart-line"><span>${esc(c.name)}<br><small class="muted">${esc(c.detail || "")}</small></span><span>${c.price || !c.monthly ? euro(c.price) : c.monthly + " €/mois"} <button data-remove="${c.id}">retirer</button></span></div>`).join("")}
     <div class="cart-total"><span>Aujourd'hui</span><span>${total} €</span></div>
     ${monthly ? `<div class="cart-total cart-monthly"><span>Puis chaque mois</span><span>${monthly} €/mois</span></div>` : ""}
+    <label class="cgv-check"><input type="checkbox" id="cgv-ok" />
+      <span>J'accepte les <a href="cgv.html" target="_blank">conditions générales de vente</a>. Pour les contenus numériques, je demande l'accès immédiat et je renonce à mon droit de rétractation dès le téléchargement${cart.some((c) => c.offer) ? " ; pour mon site, je demande que sa création commence sans attendre la fin du délai de rétractation" : ""}.</span>
+    </label>
     <button class="btn btn-primary btn-block" data-checkout>${label}</button>
     <p class="fine center">🔒 Paiement sécurisé par Stripe · carte, Apple Pay, Google Pay</p>`;
 }
@@ -113,6 +116,12 @@ const loginNeededHTML = () => `
   <a class="btn btn-primary btn-block" href="compte.html?next=panier">Se connecter ou créer un compte</a>`;
 
 async function checkout(btn) {
+  // Acceptation des CGV obligatoire (preuve gardée dans la commande Stripe)
+  const cgv = $("#cgv-ok");
+  if (cgv && !cgv.checked) {
+    cgv.closest(".cgv-check").classList.add("needed");
+    return toast("Coche la case pour accepter les CGV");
+  }
   btn.disabled = true;
   btn.textContent = "Redirection vers le paiement…";
   try {
@@ -122,7 +131,7 @@ async function checkout(btn) {
     const res = await fetch("/api/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
-      body: JSON.stringify({ cart: cart.map(({ id, offer, kit, infos }) => ({ id, offer, kit, infos })) }),
+      body: JSON.stringify({ cart: cart.map(({ id, offer, kit, infos }) => ({ id, offer, kit, infos })), acceptedTerms: true }),
     });
     const data = await res.json().catch(() => ({ error: "Le serveur ne répond pas. Lance le site avec npm run dev." }));
     if (data.login) return openModal(loginNeededHTML());
@@ -256,9 +265,29 @@ document.addEventListener("submit", (e) => {
   if (form.id === "newsletter") { e.preventDefault(); form.reset(); toast("Inscription confirmée ✦"); }
 });
 
+// ---------- Informations légales (LEGAL dans data.js) ----------
+// <span data-legal="siret"></span> affiche la valeur, ou un repère « à compléter ».
+const LEGAL_LABELS = { owner: "Nom ou raison sociale", status: "Statut juridique", siret: "SIRET", address: "Adresse", email: "E-mail de contact", phone: "Téléphone", publisher: "Directeur de la publication", mediator: "Médiateur de la consommation", mediatorUrl: "Site du médiateur" };
+function fillLegal() {
+  if (typeof LEGAL === "undefined") return;
+  $$("[data-legal]").forEach((el) => {
+    const k = el.dataset.legal;
+    if (k === "vat") {
+      el.textContent = LEGAL.vat ? "N° de TVA intracommunautaire : " + LEGAL.vat : "TVA non applicable, art. 293 B du CGI.";
+      return;
+    }
+    const v = LEGAL[k];
+    if (!v) { el.innerHTML = `<mark class="todo">${esc(LEGAL_LABELS[k] || k)} à compléter</mark>`; return; }
+    if (k === "email") el.innerHTML = `<a href="mailto:${esc(v)}">${esc(v)}</a>`;
+    else if (k === "mediatorUrl") el.innerHTML = `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`;
+    else el.textContent = v;
+  });
+}
+
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 document.addEventListener("DOMContentLoaded", () => {
   $("#modal")?.addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
   const n = $("#cart-count");
   if (n) n.textContent = cart.length;
+  fillLegal();
 });

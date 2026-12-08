@@ -110,3 +110,22 @@ const FAQ = [
   ["Le site artisan m'appartient-il ?", "Oui. Le forfait mensuel couvre l'hébergement, le domaine et la maintenance. Si tu pars, on te remet tous les fichiers."],
   ["Puis-je être remboursé ?", "Pour un kit : remboursement sous 14 jours tant que rien n'a été téléchargé. Pour un site artisan : remboursement intégral si tu annules avant la mise en ligne."],
 ];
+
+// ===== Informations légales =====
+// Utilisées par les pages CGV, mentions légales et confidentialité.
+// Remplis chaque ligne : tant qu'une valeur est vide, la page affiche
+// un repère jaune « à compléter ».
+const LEGAL = {
+  owner: "",       // Nom et prénom (ou raison sociale si société)
+  status: "",      // ex. "Entrepreneur individuel (micro-entreprise)" ou "SAS au capital de 1 000 €"
+  siret: "",       // 14 chiffres
+  address: "",     // Adresse postale complète
+  email: "",       // E-mail de contact public (ex. contact@ton-domaine.fr)
+  phone: "",       // Conseillé
+  vat: "",         // N° de TVA intracommunautaire. Vide = franchise de TVA (art. 293 B du CGI)
+  publisher: "",   // Directeur de la publication (en général toi)
+  mediator: "",    // Médiateur de la consommation (obligatoire), ex. "CM2C, 49 rue de Ponthieu, 75008 Paris"
+  mediatorUrl: "", // Site du médiateur, ex. "https://www.cm2c.net"
+  host: "Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis (vercel.com)",
+  updated: "8 décembre 2026",
+};

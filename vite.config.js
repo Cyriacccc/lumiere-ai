@@ -29,7 +29,7 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
-      input: { main: "index.html", kit: "kit.html", compte: "compte.html", merci: "merci.html", admin: "admin.html" },
+      input: { main: "index.html", kit: "kit.html", compte: "compte.html", merci: "merci.html", admin: "admin.html", cgv: "cgv.html", mentions: "mentions-legales.html", confidentialite: "confidentialite.html" },
     },
   },
 });
