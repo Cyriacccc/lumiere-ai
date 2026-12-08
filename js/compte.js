@@ -176,6 +176,8 @@ async function dashboardHTML() {
   const items = (purchases || []).filter((r) => ["kit", "app", "bloc"].includes(r.kind));
   const plans = (purchases || []).filter((r) => r.kind === "plan" || r.kind === "addon");
   const name = profile?.full_name || user.email.split("@")[0];
+  // Un abonnement Stripe existe (accès Annuel, option d'app ou forfait mensuel d'un site) → portail client
+  const hasSubs = plans.some((r) => r.product_id !== "plan-À vie") || (sites || []).length > 0;
 
   // Avec un accès Annuel / à vie, toute la collection est dans la bibliothèque
   const library = hasAllAccess()
@@ -192,6 +194,7 @@ async function dashboardHTML() {
       </div>
       <div class="badges-inline">
         ${isAdmin ? `<a class="btn btn-primary" href="admin.html">Espace admin</a>` : ""}
+        ${hasSubs ? `<button class="btn btn-ghost" id="portal" title="Résilier, changer de carte bancaire, télécharger tes factures">Abonnements et factures</button>` : ""}
         <button class="btn btn-ghost" id="logout">Se déconnecter</button>
       </div>
     </div>
@@ -216,7 +219,7 @@ async function dashboardHTML() {
           const offer = ARTISAN_OFFERS.find((o) => o.id === s.offer);
           const [label, help] = STATUS[s.status] || [s.status, ""];
           // État de l'abonnement mensuel, tenu à jour par le webhook Stripe
-          const sub = { past_due: ["Paiement en retard", "wait"], canceled: ["Abonnement résilié", ""], unpaid: ["Impayé", ""] }[s.subscription_status];
+          const sub = { past_due: ["Paiement en retard", "wait"], canceling: ["Résiliation prévue", "wait"], canceled: ["Abonnement résilié", ""], unpaid: ["Impayé", ""] }[s.subscription_status];
           return `<div class="row-item">
             <span><b>${esc(s.infos?.nom || "Mon site")}</b><small>Modèle ${esc(kit?.name || s.kit_id)} · formule ${esc(offer?.name || s.offer)} · commandé le ${date(s.created_at)}</small></span>
             <span class="badges-inline">
@@ -270,6 +273,24 @@ async function download(btn) {
   }
 }
 
+// ---------- Portail client Stripe ----------
+// Page sécurisée de Stripe : résiliation, carte bancaire, factures. Retour ici ensuite.
+async function openPortal(btn) {
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Ouverture…";
+  try {
+    const res = await fetch("/api/portal", { method: "POST", headers: { Authorization: "Bearer " + (await authToken()) } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Impossible d'ouvrir le portail");
+    location.href = data.url;
+  } catch (err) {
+    toast(err.message);
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
 // ---------- Affichage ----------
 async function render() {
   await sbReady;
@@ -303,6 +324,7 @@ document.addEventListener("click", async (e) => {
   if (el.dataset.mode) { mode = el.dataset.mode; notice = ""; root.innerHTML = mode === "forgot" ? forgotHTML() : authHTML(); }
   if (el.id === "logout") { await sb.auth.signOut(); toast("À bientôt !"); }
   if (el.dataset.download) download(el);
+  if (el.id === "portal") openPortal(el);
 });
 
 document.addEventListener("submit", (e) => {

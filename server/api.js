@@ -257,10 +257,13 @@ export function createApi({ root, env: rawEnv }) {
       if (error) throw new Error(error.message);
     }
 
-    // Sites artisans : on garde l'état de l'abonnement (affiché dans « Mon compte »)
-    const { error } = await admin.from("site_orders").update({ subscription_status: sub.status }).eq("stripe_subscription_id", sub.id);
+    // Sites artisans : on garde l'état de l'abonnement (affiché dans « Mon compte »).
+    // Résilié depuis le portail : reste actif jusqu'à la fin de la période → « canceling »
+    const canceling = active && (sub.cancel_at_period_end || sub.cancel_at);
+    const status = canceling ? "canceling" : sub.status;
+    const { error } = await admin.from("site_orders").update({ subscription_status: status }).eq("stripe_subscription_id", sub.id);
     if (error) throw new Error(error.message);
-    return `abonnement ${sub.status}`;
+    return `abonnement ${status}`;
   }
 
   // ---------- Webhook : remboursement ----------
@@ -421,6 +424,44 @@ export function createApi({ root, env: rawEnv }) {
 
         await admin.from("downloads").insert({ user_id: user.id, product_id: id });
         return send(res, 200, { url: signed.signedUrl, left: DOWNLOADS_PER_DAY - count - 1 });
+      }
+
+      // --- Portail client Stripe : résilier, changer de carte, télécharger ses factures ---
+      if (req.method === "POST" && url.pathname === "/api/portal") {
+        const user = await getUser(req);
+        if (!user) return send(res, 401, { error: "Connecte-toi pour gérer tes abonnements.", login: true });
+
+        // On retrouve le client Stripe grâce à l'identifiant du compte, enregistré
+        // dans chaque abonnement (metadata.user_id) : impossible d'ouvrir celui d'un autre.
+        let customer = null;
+        try {
+          const { data } = await stripe.subscriptions.search({ query: `metadata['user_id']:'${user.id.replace(/[^a-f0-9-]/gi, "")}'`, limit: 1 });
+          customer = data[0]?.customer || null;
+        } catch { /* recherche indisponible : on passe à l'e-mail */ }
+        if (!customer) {
+          // Abonnement tout juste créé (la recherche Stripe a ~1 min de retard) : même e-mail que le compte
+          const { data } = await stripe.customers.list({ email: user.email, limit: 1 });
+          customer = data[0]?.id || null;
+        }
+        if (!customer) return send(res, 404, { error: "Aucun abonnement trouvé pour ce compte." });
+
+        const proto = String(req.headers["x-forwarded-proto"] || "http").split(",")[0];
+        const origin = `${proto}://${req.headers["x-forwarded-host"] || req.headers.host}`;
+        try {
+          const portal = await stripe.billingPortal.sessions.create({
+            customer: typeof customer === "string" ? customer : customer.id,
+            return_url: `${origin}/compte.html`,
+            locale: "fr",
+          });
+          return send(res, 200, { url: portal.url });
+        } catch (err) {
+          // Le portail doit être activé une fois dans le tableau de bord Stripe
+          if (/configuration/i.test(err.message)) {
+            console.error("[portal]", err.message);
+            return send(res, 503, { error: "Le portail client n'est pas encore activé. Écris-nous pour gérer ton abonnement." });
+          }
+          throw err;
+        }
       }
 
       // ========== Espace admin (réservé au compte ADMIN_EMAIL) ==========

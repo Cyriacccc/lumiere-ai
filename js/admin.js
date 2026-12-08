@@ -7,7 +7,7 @@ let data = null;
 let siteFilter = "todo"; // "todo" (à faire) ou "all"
 
 const STATUS_LABEL = { en_attente: "En attente", en_cours: "En cours", en_ligne: "En ligne" };
-const SUB_LABEL = { active: "Abonnement actif", past_due: "Paiement en retard", canceled: "Résilié", unpaid: "Impayé" };
+const SUB_LABEL = { active: "Abonnement actif", past_due: "Paiement en retard", canceling: "Résiliation prévue", canceled: "Résilié", unpaid: "Impayé" };
 const dateFr = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 const eur = (n) => Math.round(n).toLocaleString("fr-FR") + " €";
 
@@ -125,7 +125,7 @@ function siteCard(s, client) {
         <p class="muted">${esc(client?.full_name || "")} · ${esc(client?.email || "")} · commandé le ${dateFr(s.created_at)}</p>
       </div>
       <div class="badges-inline">
-        ${s.subscription_status ? `<span class="status ${s.subscription_status === "active" ? "on" : s.subscription_status === "past_due" ? "wait" : ""}">${SUB_LABEL[s.subscription_status] || s.subscription_status}</span>` : ""}
+        ${s.subscription_status ? `<span class="status ${s.subscription_status === "active" ? "on" : ["past_due", "canceling"].includes(s.subscription_status) ? "wait" : ""}">${SUB_LABEL[s.subscription_status] || s.subscription_status}</span>` : ""}
         <span class="status ${s.status === "en_ligne" ? "on" : "wait"}">${STATUS_LABEL[s.status]}</span>
       </div>
     </div>
